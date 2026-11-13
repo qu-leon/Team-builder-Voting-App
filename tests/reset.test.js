@@ -1,0 +1,36 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { start, suggestion } = require('./helpers');
+
+test('organizer reset archives full results, clears active data, and rejects stale writes and repeat resets', async t => {
+  const { client } = await start(t);
+  const person = client();
+  await person('join', { name: 'Jordan' });
+  let response = await person('activities', suggestion(1));
+  const first = response.data.activities[0].id;
+  response = await person('activities', suggestion(1, 'Pottery class'));
+  const second = response.data.activities.find(a => a.title === 'Pottery class').id;
+  await person('vote', { round: 1, activityId: first, voted: true });
+  await person('vote', { round: 1, activityId: second, voted: true });
+  const reset = { round: 1, activityId: second };
+  assert.equal((await person('reset', reset)).status, 403);
+  assert.equal((await person('reset', reset, { 'X-Organizer-Key': 'wrong-key' })).status, 403);
+  assert.equal((await person('state')).data.activities.length, 2);
+  const headers = { 'X-Organizer-Key': 'test-organizer-key' };
+  assert.equal((await person('reset', { round: 1, activityId: 999 }, headers)).status, 400);
+  response = await person('reset', reset, headers);
+  assert.equal(response.status, 200);
+  assert.equal(response.data.round, 2);
+  assert.deepEqual(response.data.activities, []);
+  assert.equal(response.data.voters, 0);
+  assert.equal(response.data.events[0].winner.title, 'Pottery class');
+  assert.equal(response.data.events[0].results.length, 2);
+  assert.equal(response.data.events[0].results[0].votes, 1);
+  assert.equal((await person('reset', reset, headers)).status, 409);
+  assert.equal((await person('activities', suggestion(1))).status, 409);
+  assert.equal((await person('vote', { round: 1, activityId: first, voted: true })).status, 409);
+  response = await person('activities', suggestion(2, 'Escape room'));
+  assert.equal(response.status, 200);
+  assert.ok(response.data.activities[0].id > second);
+  assert.equal(response.data.events.length, 1);
+});

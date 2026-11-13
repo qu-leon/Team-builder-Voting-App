@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7fb">
+  <title>Team Together | Your next great teambuilder</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Team Together home"><span class="brand-mark">tt<span></span></span>team<span class="brand-light">together</span></a>
+    <div class="header-actions"><span class="team-label">INTEGRATION</span><button id="identity-button" class="button subtle">Join the team</button></div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow"><span class="live-dot"></span> A LITTLE LESS WORK. A LITTLE MORE TOGETHER.</span>
+        <h1>Your next great<br>team day starts here<span class="accent">.</span></h1>
+        <p>Share an idea, vote for your favorites, and make it happen.</p>
+        <button id="suggest-button" class="button primary">＋ Suggest an activity</button>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="art-spark spark-one">✦</div><div class="art-spark spark-two">✧</div>
+        <div class="art-card card-back"><span class="art-icon">☀</span><span>A change of scenery</span></div>
+        <div class="art-card card-front"><span class="art-icon">☺</span><strong>Better together.</strong><span>Good people. Great memories.</span><div class="avatar-stack"><b>J</b><b>M</b><b>A</b><b>+ you</b></div></div>
+        <div class="floating-pill"><span>♥</span> Team-approved good times</div>
+      </div>
+    </section>
+
+    <div id="notice" class="notice" role="status" hidden></div>
+    <section class="board-panel">
+      <div class="section-heading">
+        <div><div class="eyebrow muted" id="round-label">THE NEXT TEAM BUILDER</div><h2>The idea board <span id="idea-count" class="count-pill">0</span></h2></div>
+        <div class="board-stats"><span id="voter-count">0 people voting</span><span class="divider"></span><span>Vote for as many as you like</span></div>
+      </div>
+      <div class="board-toolbar">
+        <div class="tabs" aria-label="Activity view"><button class="tab active" data-view="all" aria-pressed="true">All ideas</button><button class="tab" data-view="mine" aria-pressed="false">My votes <span id="my-votes-count">0</span></button><button class="tab" data-view="past" aria-pressed="false">Past team builders</button></div>
+        <label class="sort-control">Sort by <select id="sort"><option value="popular">Most popular</option><option value="newest">Newest first</option></select></label>
+      </div>
+      <div id="board" class="activity-grid" aria-live="polite"><p class="empty">Loading the team's ideas...</p></div>
+    </section>
+    <section class="how-it-works"><div><span class="step">01</span><div><strong>Put an idea out there</strong><p>Something the team would love to do.</p></div></div><div><span class="step">02</span><div><strong>Find your favorites</strong><p>Vote for any ideas you're excited about.</p></div></div><div><span class="step">03</span><div><strong>Make a day of it</strong><p>Pick an activity. Start making memories.</p></div></div></section>
+    <footer><span>Made for your team. Built for a little more together.</span><button id="organizer-button" class="text-button">Organizer controls ↗</button></footer>
+  </main>
+
+  <dialog id="join-dialog">
+    <form id="join-form">
+      <div class="dialog-heading"><h2>Hey, teammate.</h2><button type="button" class="close-button" data-close aria-label="Close">×</button></div>
+      <p>Add your name to suggest ideas and vote. No account needed.</p>
+      <label>Your name<input name="name" autocomplete="name" maxlength="50" required placeholder="e.g. Alex Chen"></label>
+      <p class="form-note">Use the same name each time to keep your votes. Names aren't verified, so this app is for a trusted team.</p>
+      <p class="form-error" role="alert"></p>
+      <button class="button primary full" type="submit">Let's do this →</button>
+      <button id="logout-button" type="button" class="text-button full" hidden>Leave this session</button>
+    </form>
+  </dialog>
+
+  <dialog id="suggest-dialog">
+    <form id="suggest-form">
+      <div class="dialog-heading"><h2>What's your idea?</h2><button type="button" class="close-button" data-close aria-label="Close">×</button></div>
+      <p>A great team day starts with one suggestion.</p>
+      <label>Activity name<input name="title" maxlength="100" required placeholder="e.g. An afternoon of mini golf"></label>
+      <label>A little more about it<textarea name="description" maxlength="600" rows="3" placeholder="What makes this a great team builder?"></textarea></label>
+      <div class="form-row"><label>Category<select name="category"><option>Food &amp; drink</option><option>Adventure</option><option>Creative</option><option>Games</option><option>Other</option></select></label><label>Estimated cost<input name="cost" maxlength="60" placeholder="e.g. $20 / person or Free"></label></div>
+      <label>Location<input name="location" maxlength="100" placeholder="e.g. Downtown or Virtual"></label>
+      <p class="form-error" role="alert"></p>
+      <button class="button primary full" type="submit">Share with the team →</button>
+    </form>
+  </dialog>
+
+  <dialog id="organizer-dialog">
+    <form id="organizer-form">
+      <div class="dialog-heading"><h2>Make it official.</h2><button type="button" class="close-button" data-close aria-label="Close">×</button></div>
+      <p>Choose the decided team builder, save this round's results, and start a fresh idea board.</p>
+      <label>Decided activity<select name="activityId" id="winner-select" required></select></label>
+      <label>Organizer key<input name="key" type="password" required autocomplete="off" placeholder="Key from the server terminal"></label>
+      <label class="checkbox-label"><input name="confirm" type="checkbox" required> I understand all current ideas and votes will be cleared. Past events and results will be kept.</label>
+      <p class="form-error" role="alert"></p>
+      <button class="button primary full" type="submit">Save team builder &amp; reset board</button>
+    </form>
+  </dialog>
+</body>
+</html>
