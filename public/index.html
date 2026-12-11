@@ -34,7 +34,7 @@
     <section class="board-panel">
       <div class="section-heading">
         <div><div class="eyebrow muted" id="round-label">THE NEXT TEAM BUILDER</div><h2>The idea board <span id="idea-count" class="count-pill">0</span></h2></div>
-        <div class="board-stats"><span id="voter-count">0 people voting</span><span class="divider"></span><span>Vote for as many as you like</span></div>
+        <div class="board-stats"><span id="sync-status" class="sync-status"><span class="live-dot"></span><span>Live</span></span><span class="divider"></span><span id="voter-count">0 people voting</span><span class="divider"></span><span>Vote for as many as you like</span></div>
       </div>
       <div class="board-toolbar">
         <div class="tabs" aria-label="Activity view"><button class="tab active" data-view="all" aria-pressed="true">All ideas</button><button class="tab" data-view="mine" aria-pressed="false">My votes <span id="my-votes-count">0</span></button><button class="tab" data-view="past" aria-pressed="false">Past team builders</button></div>
@@ -60,14 +60,26 @@
 
   <dialog id="suggest-dialog">
     <form id="suggest-form">
-      <div class="dialog-heading"><h2>What's your idea?</h2><button type="button" class="close-button" data-close aria-label="Close">×</button></div>
-      <p>A great team day starts with one suggestion.</p>
+      <div class="dialog-heading"><h2 id="suggest-title">What's your idea?</h2><button type="button" class="close-button" data-close aria-label="Close">×</button></div>
+      <p id="suggest-subtitle">A great team day starts with one suggestion.</p>
       <label>Activity name<input name="title" maxlength="100" required placeholder="e.g. An afternoon of mini golf"></label>
       <label>A little more about it<textarea name="description" maxlength="600" rows="3" placeholder="What makes this a great team builder?"></textarea></label>
-      <div class="form-row"><label>Category<select name="category"><option>Food &amp; drink</option><option>Adventure</option><option>Creative</option><option>Games</option><option>Other</option></select></label><label>Estimated cost<input name="cost" maxlength="60" placeholder="e.g. $20 / person or Free"></label></div>
+      <div class="form-row"><label>Category<select name="category"><option>Food &amp; drink</option><option>Adventure</option><option>Creative</option><option>Games</option><option>Give back</option><option>Other</option></select></label><label>Estimated cost<input name="cost" maxlength="60" placeholder="e.g. $20 / person or Free"></label></div>
       <label>Location<input name="location" maxlength="100" placeholder="e.g. Downtown or Virtual"></label>
       <p class="form-error" role="alert"></p>
-      <button class="button primary full" type="submit">Share with the team →</button>
+      <button id="suggest-submit" class="button primary full" type="submit">Share with the team →</button>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog">
+    <form id="delete-form">
+      <div class="dialog-heading"><h2>Remove this idea?</h2><button type="button" class="close-button" data-close aria-label="Close">×</button></div>
+      <p>This will remove <strong id="delete-title"></strong> and any votes on it from this round.</p>
+      <p class="form-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="button subtle" data-close>Keep it</button>
+        <button class="button danger" type="submit">Remove idea</button>
+      </div>
     </form>
   </dialog>
 

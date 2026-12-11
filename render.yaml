@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: team-together
+    runtime: docker
+    plan: starter
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_PATH
+        value: /data/team.db
+      - key: ORGANIZER_KEY
+        generateValue: true
+    disk:
+      name: team-data
+      mountPath: /data
+      sizeGB: 1

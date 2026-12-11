@@ -12,6 +12,7 @@ const themes = {
   'Adventure': '☀',
   'Creative': '✦',
   'Games': '⚄',
+  'Give back': '♥',
   'Other': '☺'
 };
 const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -25,12 +26,16 @@ function notify(message, error = false) {
   if (!error) noticeTimer = setTimeout(() => { $('#notice').hidden = true; }, 6000);
 }
 
-async function api(endpoint, body, key) {
-  if (body) revision++;
+async function api(endpoint, body, key, method) {
+  const httpMethod = method || (body !== undefined ? 'POST' : 'GET');
+  if (httpMethod !== 'GET') revision++;
+  const headers = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (key) headers['X-Organizer-Key'] = key;
   const response = await fetch(`/api/${endpoint}`, {
-    method: body ? 'POST' : 'GET',
-    headers: body ? { 'Content-Type': 'application/json', ...(key ? { 'X-Organizer-Key': key } : {}) } : {},
-    ...(body ? { body: JSON.stringify(body) } : {})
+    method: httpMethod,
+    headers,
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {})
   });
   const data = await response.json();
   if (!response.ok) {
@@ -44,14 +49,18 @@ async function api(endpoint, body, key) {
 }
 
 function card(a, leader) {
-  const icon = themes[a.category];
-  const theme = Object.keys(themes).indexOf(a.category);
+  const icon = themes[a.category] || '☺';
+  const themeIndex = Object.keys(themes).indexOf(a.category);
+  const theme = themeIndex >= 0 ? themeIndex : 5;
+  const actions = a.can_manage
+    ? `<div class="card-actions"><button type="button" class="card-action" data-edit="${a.id}" aria-label="Edit ${escape(a.title)}">Edit</button><button type="button" class="card-action danger" data-delete="${a.id}" aria-label="Delete ${escape(a.title)}">Delete</button></div>`
+    : '';
   return `<article class="activity-card">
     <div class="card-banner theme-${theme}"><span class="category-icon" aria-hidden="true">${icon}</span><span class="category-tag">${escape(a.category)}</span></div>
     <div class="card-content"><h3>${escape(a.title)}</h3>
     ${a.description ? `<p class="description">${escape(a.description)}</p>` : ''}
     <div class="details">${a.location ? `<span>⌖ ${escape(a.location)}</span>` : ''}${a.cost ? `<span>◈ ${escape(a.cost)}</span>` : ''}</div>
-    <p class="suggested-by">Suggested by <strong>${escape(a.suggested_by)}</strong></p>
+    <div class="card-meta"><p class="suggested-by">Suggested by <strong>${escape(a.suggested_by)}</strong></p>${actions}</div>
     <div class="vote-row"><span class="vote-count"><strong>${a.votes}</strong> ${a.votes === 1 ? 'vote' : 'votes'}</span>
     <button class="vote-button ${a.voted ? 'selected' : ''}" data-vote="${a.id}" aria-pressed="${a.voted}" aria-label="${a.voted ? 'Remove vote for' : 'Vote for'} ${escape(a.title)}">${a.voted ? '✓ Voted' : '＋ Vote'}</button></div>
     ${leader ? '<span class="leader-label">✧ A team favorite</span>' : ''}</div></article>`;
@@ -116,11 +125,30 @@ function requireMember(action) {
   openDialog('#join-dialog');
 }
 
-$('#suggest-button').addEventListener('click', () => requireMember(() => {
-  $('#suggest-form').reset();
-  $('#suggest-form').dataset.round = state.round;
+function openSuggestDialog(activity = null) {
+  const form = $('#suggest-form');
+  form.reset();
+  form.dataset.round = state.round;
+  if (activity) {
+    form.dataset.editId = activity.id;
+    form.elements.title.value = activity.title;
+    form.elements.description.value = activity.description;
+    form.elements.category.value = activity.category;
+    form.elements.cost.value = activity.cost;
+    form.elements.location.value = activity.location;
+    $('#suggest-title').textContent = 'Edit your idea';
+    $('#suggest-subtitle').textContent = 'Update the details for the team.';
+    $('#suggest-submit').textContent = 'Save changes →';
+  } else {
+    delete form.dataset.editId;
+    $('#suggest-title').textContent = "What's your idea?";
+    $('#suggest-subtitle').textContent = 'A great team day starts with one suggestion.';
+    $('#suggest-submit').textContent = 'Share with the team →';
+  }
   openDialog('#suggest-dialog');
-}));
+}
+
+$('#suggest-button').addEventListener('click', () => requireMember(() => openSuggestDialog()));
 $('#identity-button').addEventListener('click', () => {
   pendingAction = null;
   $('#join-form').elements.name.value = state?.member?.name || '';
@@ -171,18 +199,57 @@ $('#suggest-form').addEventListener('submit', event => {
   event.preventDefault();
   const form = event.target;
   submitForm(form, async () => {
-    state = await api('activities', { ...Object.fromEntries(new FormData(form)), round: Number(form.dataset.round) });
-    setView('all');
-    $('#suggest-dialog').close();
-    notify('Your idea is on the board. Let the good times begin!');
+    const payload = { ...Object.fromEntries(new FormData(form)), round: Number(form.dataset.round) };
+    const editId = form.dataset.editId;
+    if (editId) {
+      state = await api(`activities/${editId}`, payload, null, 'PATCH');
+      render();
+      $('#suggest-dialog').close();
+      notify('Your idea was updated for the team!');
+    } else {
+      state = await api('activities', payload);
+      setView('all');
+      $('#suggest-dialog').close();
+      notify('Your idea is on the board. Let the good times begin!');
+    }
+  });
+});
+$('#delete-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const form = event.target;
+  submitForm(form, async () => {
+    state = await api(`activities/${form.dataset.deleteId}`, { round: Number(form.dataset.round) }, null, 'DELETE');
+    render();
+    $('#delete-dialog').close();
+    notify('Your idea was removed from the board.');
   });
 });
 $('#board').addEventListener('click', event => {
   const emptyAction = event.target.closest('[data-empty-action]');
   if (emptyAction) return view === 'mine' ? setView('all') : $('#suggest-button').click();
+  const editButton = event.target.closest('[data-edit]');
+  if (editButton && !busy) {
+    const activity = state.activities.find(a => a.id === Number(editButton.dataset.edit));
+    if (activity) requireMember(() => openSuggestDialog(activity));
+    return;
+  }
+  const deleteButton = event.target.closest('[data-delete]');
+  if (deleteButton && !busy) {
+    const activity = state.activities.find(a => a.id === Number(deleteButton.dataset.delete));
+    if (activity) {
+      requireMember(() => {
+        $('#delete-title').textContent = activity.title;
+        $('#delete-form').dataset.deleteId = activity.id;
+        $('#delete-form').dataset.round = state.round;
+        openDialog('#delete-dialog');
+      });
+    }
+    return;
+  }
   const button = event.target.closest('[data-vote]');
   if (!button || busy) return;
   const activity = state.activities.find(a => a.id === Number(button.dataset.vote));
+  if (!activity) return;
   const requestedRound = state.round;
   requireMember(async () => {
     busy = true;
@@ -217,8 +284,15 @@ $('#organizer-form').addEventListener('submit', event => {
   });
 });
 
+function setSyncStatus(live) {
+  const badge = $('#sync-status');
+  if (!badge) return;
+  badge.classList.toggle('reconnecting', !live);
+  badge.lastElementChild.textContent = live ? 'Live' : 'Reconnecting…';
+}
+
 async function refresh() {
-  if (busy || document.hidden || document.querySelector('dialog[open]')) return;
+  if (busy || document.hidden) return;
   const requestedRevision = revision;
   try {
     const next = await api('state');
@@ -230,6 +304,25 @@ async function refresh() {
     notify(`Couldn't refresh the board: ${error.message}`, true);
   }
 }
+
+function connectEvents() {
+  if (typeof EventSource === 'undefined') return;
+  const source = new EventSource('/api/events');
+  const handleSync = event => {
+    setSyncStatus(true);
+    try {
+      const payload = JSON.parse(event.data);
+      if (!state || payload.version > state.version) refresh();
+    } catch {
+      refresh();
+    }
+  };
+  source.addEventListener('connected', handleSync);
+  source.addEventListener('update', handleSync);
+  source.addEventListener('error', () => setSyncStatus(false));
+}
+
 refresh();
-setInterval(refresh, 10000);
+connectEvents();
+setInterval(refresh, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });

@@ -9,11 +9,12 @@ async function start(t, options = {}) {
   const base = `http://127.0.0.1:${app.server.address().port}`;
   function client() {
     let cookie = '';
-    return async (endpoint, body, headers = {}) => {
+    return async (endpoint, body, headers = {}, method) => {
+      const httpMethod = method || (body !== undefined ? 'POST' : 'GET');
       const response = await fetch(`${base}/api/${endpoint}`, {
-        method: body ? 'POST' : 'GET',
-        headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), cookie, ...headers },
-        ...(body ? { body: JSON.stringify(body) } : {})
+        method: httpMethod,
+        headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), cookie, ...headers },
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {})
       });
       const setCookie = response.headers.get('set-cookie');
       if (setCookie) cookie = setCookie.split(';')[0];
