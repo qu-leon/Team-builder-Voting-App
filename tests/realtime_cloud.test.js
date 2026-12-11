@@ -71,7 +71,7 @@ function openSse(base, t) {
     });
   }
 
-  return { ready, waitFor, events };
+  return { ready, waitFor, events, close: () => controller.abort() };
 }
 
 test('teammates can edit and delete only their own suggestions, with vote cleanup and stale-round protection', async t => {
@@ -151,6 +151,7 @@ test('real-time SSE broadcasts board updates across connected screens', async t 
   const resetEvt = await sse.waitFor(e => e.event === 'update' && e.data.reason === 'round_reset');
   assert.equal(resetEvt.data.round, 2);
   assert.ok(resetEvt.data.version > lastVersion);
+  sse.close();
 });
 
 test('healthcheck, TLS reverse-proxy origin/cookie handling, and DATA_DIR env var work for cloud hosting', async t => {
@@ -163,37 +164,39 @@ test('healthcheck, TLS reverse-proxy origin/cookie handling, and DATA_DIR env va
     rmSync(dir, { recursive: true, force: true });
   });
 
-  const { base } = await start(t, { databasePath: undefined });
-  assert.equal(existsSync(path.join(dir, 'team.db')), true);
+  await t.test('serves healthcheck and handles forwarded https headers', async child => {
+    const { base } = await start(child, { databasePath: undefined });
+    assert.equal(existsSync(path.join(dir, 'team.db')), true);
 
-  const health = await fetch(`${base}/healthz`);
-  assert.equal(health.status, 200);
-  assert.deepEqual(await health.json(), { ok: true, round: 1 });
+    const health = await fetch(`${base}/healthz`);
+    assert.equal(health.status, 200);
+    assert.deepEqual(await health.json(), { ok: true, round: 1 });
 
-  // Simulate cloud TLS proxy forwarding https Origin & X-Forwarded-Proto
-  const proxiedJoin = await fetch(`${base}/api/join`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Forwarded-Proto': 'https',
-      'X-Forwarded-Host': 'team.example.com',
-      Origin: 'https://team.example.com'
-    },
-    body: JSON.stringify({ name: 'Cloud User' })
+    // Simulate cloud TLS proxy forwarding https Origin & X-Forwarded-Proto
+    const proxiedJoin = await fetch(`${base}/api/join`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Forwarded-Proto': 'https',
+        'X-Forwarded-Host': 'team.example.com',
+        Origin: 'https://team.example.com'
+      },
+      body: JSON.stringify({ name: 'Cloud User' })
+    });
+    assert.equal(proxiedJoin.status, 200);
+    assert.match(proxiedJoin.headers.get('set-cookie'), /; Secure/);
+
+    // Cross-site request behind TLS proxy is still blocked
+    const crossSite = await fetch(`${base}/api/join`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Forwarded-Proto': 'https',
+        'X-Forwarded-Host': 'team.example.com',
+        Origin: 'https://evil.example.com'
+      },
+      body: JSON.stringify({ name: 'Attacker' })
+    });
+    assert.equal(crossSite.status, 403);
   });
-  assert.equal(proxiedJoin.status, 200);
-  assert.match(proxiedJoin.headers.get('set-cookie'), /; Secure/);
-
-  // Cross-site request behind TLS proxy is still blocked
-  const crossSite = await fetch(`${base}/api/join`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Forwarded-Proto': 'https',
-      'X-Forwarded-Host': 'team.example.com',
-      Origin: 'https://evil.example.com'
-    },
-    body: JSON.stringify({ name: 'Attacker' })
-  });
-  assert.equal(crossSite.status, 403);
 });

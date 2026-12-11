@@ -336,10 +336,16 @@ function createApp({ databasePath, organizerKey } = {}) {
         { error: error instanceof RequestError ? error.message : 'Something went wrong on the server. Please try again.' });
     }
   });
-  server.on('close', () => {
+  const originalClose = server.close.bind(server);
+  server.close = callback => {
     clearInterval(heartbeat);
     for (const client of sseClients) client.end();
     sseClients.clear();
+    server.closeAllConnections?.();
+    return originalClose(callback);
+  };
+  server.on('close', () => {
+    clearInterval(heartbeat);
     db.close();
   });
   return { server, organizerKey: key };
