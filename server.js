@@ -4,7 +4,7 @@ const path = require('node:path');
 const { randomBytes, timingSafeEqual } = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const categories = ['Food & drink', 'Adventure', 'Creative', 'Games', 'Give back', 'Other'];
+const categories = ['Food & drink', 'Adventure', 'Creative', 'Games', 'Other'];
 
 class RequestError extends Error {
   constructor(status, message) {

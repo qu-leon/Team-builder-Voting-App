@@ -89,23 +89,24 @@ test('teammates can edit and delete only their own suggestions, with vote cleanu
   const samState = (await sam('state')).data;
   assert.equal(samState.activities[0].can_manage, false);
 
-  // Sam cannot edit or delete Alex's idea
-  assert.equal((await sam(`activities/${id}`, { ...suggestion(1, 'Hacked'), category: 'Give back' }, {}, 'PATCH')).status, 403);
+  // Sam cannot edit or delete Alex's idea, and removed 'Give back' category is rejected
+  assert.equal((await sam(`activities/${id}`, { ...suggestion(1, 'Hacked'), category: 'Creative' }, {}, 'PATCH')).status, 403);
   assert.equal((await sam(`activities/${id}`, { round: 1 }, {}, 'DELETE')).status, 403);
+  assert.equal((await alex(`activities/${id}`, { ...suggestion(1, 'Bad cat'), category: 'Give back' }, {}, 'PATCH')).status, 400);
 
   // Sam votes on Alex's idea, then Alex edits it
   await sam('vote', { round: 1, activityId: id, voted: true });
   const updated = await alex(`activities/${id}`, {
     round: 1,
-    title: 'Community volunteering',
-    description: 'Help at the local food bank',
-    category: 'Give back',
-    cost: 'Free',
+    title: 'Escape room challenge',
+    description: 'Team puzzle adventure',
+    category: 'Adventure',
+    cost: '$35 / person',
     location: 'Downtown'
   }, {}, 'PATCH');
   assert.equal(updated.status, 200);
-  assert.equal(updated.data.activities[0].title, 'Community volunteering');
-  assert.equal(updated.data.activities[0].category, 'Give back');
+  assert.equal(updated.data.activities[0].title, 'Escape room challenge');
+  assert.equal(updated.data.activities[0].category, 'Adventure');
   assert.equal(updated.data.activities[0].votes, 1);
 
   // Stale round edit/delete rejected
